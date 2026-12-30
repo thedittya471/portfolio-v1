@@ -13,7 +13,14 @@ export default function Editor({ initialContent }: { initialContent: PortfolioCo
   const profile = (key: "name" | "email", value: string) => setContent(current => ({ ...current, profile: { ...current.profile, [key]: value } }));
   const updateExperience = (index: number, key: keyof PortfolioContent["experience"][number], value: string) => setContent(current => ({ ...current, experience: current.experience.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item) }));
   const updateProject = (index: number, key: keyof PortfolioContent["projects"][number], value: string | string[]) => setContent(current => ({ ...current, projects: current.projects.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item) }));
-  return <form className="admin-editor" action={action}>
+  return <form className="admin-editor" action={action} onSubmit={event => {
+    // Vercel rejects request bodies over 4.5 MB before the server action runs.
+    const total = [...new FormData(event.currentTarget).values()].reduce((sum, value) => sum + (value instanceof File ? value.size : 0), 0);
+    if (total > 4 * 1024 * 1024) {
+      event.preventDefault();
+      alert("New images must total 4 MB or less per save. Save them in smaller batches.");
+    }
+  }}>
     <input type="hidden" name="content" value={JSON.stringify(content)} />
     <section><h2>Profile</h2><div className="admin-grid">
       <label>Name<input value={content.profile.name} onChange={event => profile("name", event.target.value)} required /></label>
@@ -29,7 +36,7 @@ export default function Editor({ initialContent }: { initialContent: PortfolioCo
     <section><div className="admin-section-title"><h2>Projects</h2><button type="button" onClick={() => setContent(current => ({ ...current, projects: [...current.projects, emptyProject] }))}>Add project</button></div>
       {content.projects.map((item, index) => <fieldset key={index}><div className="admin-grid">
         <label>Name<input value={item.name} onChange={event => updateProject(index, "name", event.target.value)} /></label>
-        <label>Project image<input type="file" name={`projectImage-${index}`} accept="image/png,image/jpeg,image/webp,image/gif" /><small>PNG, JPEG, WebP or GIF. Maximum 5 MB.</small></label>
+        <label>Project image<input type="file" name={`projectImage-${index}`} accept="image/png,image/jpeg,image/webp,image/gif" /><small>PNG, JPEG, WebP or GIF. Maximum 4 MB total per save.</small></label>
         {item.image && <div className="admin-image-status"><span>Current image is set.</span><button type="button" onClick={() => updateProject(index, "image", "")}>Remove image</button></div>}
         <label className="admin-wide">Description<textarea value={item.description} onChange={event => updateProject(index, "description", event.target.value)} /></label>
         <label>Live URL<input type="url" value={item.live ?? ""} onChange={event => updateProject(index, "live", event.target.value)} /></label>

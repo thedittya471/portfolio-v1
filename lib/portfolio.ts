@@ -72,6 +72,9 @@ const pool = global.portfolioPool ?? new Pool({
   idleTimeoutMillis: 30_000,
 });
 
+// Neon closes idle connections; without a listener that error would crash the process.
+if (!global.portfolioPool) pool.on("error", error => console.error("Idle database connection failed", error));
+
 if (process.env.NODE_ENV !== "production") global.portfolioPool = pool;
 
 let initialized: Promise<void> | undefined;
@@ -99,16 +102,24 @@ function initialize() {
   `).then(() => pool.query(
     "INSERT INTO portfolio_content (id, content) VALUES (1, $1::jsonb) ON CONFLICT (id) DO NOTHING",
     [JSON.stringify(defaultContent)],
-  )).then(() => undefined);
+  )).then(() => undefined).catch(error => {
+    initialized = undefined;
+    throw error;
+  });
   return initialized;
 }
 
-export async function getPortfolio(): Promise<PortfolioContent> {
+// Throws when the database fails, so the editor never loads defaults over saved content.
+export async function loadPortfolio(): Promise<PortfolioContent> {
   if (!process.env.DATABASE_URL) return defaultContent;
+  await initialize();
+  const result = await pool.query<{ content: PortfolioContent }>("SELECT content FROM portfolio_content WHERE id = 1");
+  return result.rows[0]?.content ?? defaultContent;
+}
+
+export async function getPortfolio(): Promise<PortfolioContent> {
   try {
-    await initialize();
-    const result = await pool.query<{ content: PortfolioContent }>("SELECT content FROM portfolio_content WHERE id = 1");
-    return result.rows[0]?.content ?? defaultContent;
+    return await loadPortfolio();
   } catch (error) {
     console.error("Unable to load portfolio content", error);
     return defaultContent;
@@ -148,7 +159,7 @@ const imageTypes = {
 } satisfies Record<string, (data: Buffer) => boolean>;
 
 export async function prepareProjectImage(file: File): Promise<ProjectImageUpload> {
-  if (file.size > 5 * 1024 * 1024) throw new Error("Project images must be 5 MB or smaller.");
+  if (file.size > 4 * 1024 * 1024) throw new Error("Project images must be 4 MB or smaller.");
   const data = Buffer.from(await file.arrayBuffer());
   const validate = imageTypes[file.type as keyof typeof imageTypes];
   if (!validate || !validate(data)) throw new Error("Project images must be valid PNG, JPEG, WebP or GIF files.");
