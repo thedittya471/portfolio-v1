@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { isAdmin } from "../../lib/admin-auth";
 import { loadPortfolio } from "../../lib/portfolio";
@@ -5,6 +6,7 @@ import { logoutAction } from "./actions";
 import Editor from "./editor";
 import LoginForm from "./login-form";
 
+export const metadata: Metadata = { title: "Portfolio admin", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {

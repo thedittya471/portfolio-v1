@@ -13,8 +13,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://dittya.dev"),
   title: "Dittya Maity | Software Engineer",
-  description: "Dittya Maity — Software engineer and full stack developer.",
+  description: "Software engineer and full stack developer building web apps with React, Next.js, TypeScript and Node.js.",
+  openGraph: { type: "website", siteName: "Dittya Maity" },
+  twitter: { card: "summary_large_image", creator: "@thedittya" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

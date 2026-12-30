@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Projects from "./components/projects";
 import Skills from "./components/skills";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import ConnectIcon from "./components/connect-icon";
 import GitHubActivity from "./components/github-activity";
 import { getPortfolio } from "../lib/portfolio";
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
